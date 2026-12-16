@@ -131,7 +131,7 @@ export const renderBoard = (
       `;
       opponents.append(element);
     }
-    top.append(exit, opponents, document.createElement("div"));
+    top.append(opponents);
 
     const table = document.createElement("section");
     table.className = "board__table";
@@ -163,7 +163,7 @@ export const renderBoard = (
     }
     const indicators = document.createElement("div");
     indicators.className = "table__indicators";
-    indicators.append(direction, activeColor);
+    indicators.append(exit, direction, activeColor);
 
     const drawZone = document.createElement("div");
     drawZone.className = "pile-zone";

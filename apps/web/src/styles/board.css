@@ -18,11 +18,16 @@
 }
 
 .board__top {
-  grid-template-columns: 1fr auto 1fr;
+  display: flex;
+  justify-content: center;
 }
 
 .board__bottom {
-  grid-template-columns: auto minmax(0, 1fr);
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  justify-items: stretch;
+  gap: 4px;
 }
 
 .board__exit,
@@ -39,7 +44,7 @@
 }
 
 .board__exit {
-  justify-self: start;
+  justify-self: end;
 }
 
 .board__exit:hover,
@@ -61,7 +66,9 @@
 .opponents {
   display: flex;
   justify-content: center;
+  flex-wrap: wrap;
   gap: 8px;
+  max-width: 100%;
   min-width: 0;
 }
 
@@ -203,12 +210,17 @@
 
 .hand {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
+  align-content: center;
   align-items: end;
+  width: 100%;
   min-width: 0;
   min-height: 132px;
+  max-height: min(38dvh, 300px);
   padding: 12px 4px 2px;
-  overflow: visible;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 .hand .uno-card {
@@ -297,8 +309,9 @@
 }
 
 .board__self {
-  justify-self: start;
+  justify-self: center;
   color: var(--muted);
+  text-align: center;
 }
 
 .board__controls {
@@ -414,11 +427,7 @@
   }
 
   .board__top {
-    grid-template-columns: auto 1fr auto;
-  }
-
-  .board__bottom {
-    grid-template-columns: auto minmax(0, 1fr);
+    justify-content: center;
   }
 
   .table__stage {
@@ -462,6 +471,7 @@
 
   .hand {
     min-height: 108px;
+    max-height: min(38dvh, 260px);
   }
 
   .hand .uno-card {
