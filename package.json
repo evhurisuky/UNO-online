@@ -1,0 +1,19 @@
+{
+  "name": "uno-online",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "typecheck": "npm run typecheck --workspace @uno/shared && npm run typecheck --workspace @uno/web",
+    "test": "npm run test --workspace @uno/shared && npm run test --workspace @uno/web",
+    "build:web": "npm run build --workspace @uno/web",
+    "dev:web": "npm run dev --workspace @uno/web"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

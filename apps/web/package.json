@@ -1,0 +1,20 @@
+{
+  "name": "@uno/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "dev": "vite --host",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@uno/shared": "*"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8",
+    "vite": "^5.4.11"
+  }
+}
