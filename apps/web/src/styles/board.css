@@ -13,9 +13,16 @@
 .board__top,
 .board__bottom {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 12px;
+}
+
+.board__top {
+  grid-template-columns: 1fr auto 1fr;
+}
+
+.board__bottom {
+  grid-template-columns: auto minmax(0, 1fr);
 }
 
 .board__exit,
@@ -102,11 +109,32 @@
   place-items: center;
 }
 
-.table__center {
+.table__stage {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(10px, 2vw, 24px);
+}
+
+.table__piles {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: clamp(24px, 6vw, 72px);
+  gap: clamp(20px, 5vw, 64px);
+}
+
+.table__indicators {
+  display: grid;
+  justify-items: end;
+  align-content: center;
+  gap: 10px;
+  text-align: right;
+}
+
+.table__indicators .direction {
+  max-width: 130px;
+  line-height: 1.35;
 }
 
 .pile-zone {
@@ -260,7 +288,8 @@
   border-color: var(--yellow);
 }
 
-.uno-card.is-dragging {
+.uno-card.is-dragging,
+.draw-pile.is-dragging {
   position: fixed;
   z-index: 100;
   pointer-events: none;
@@ -273,9 +302,9 @@
 }
 
 .board__controls {
-  justify-self: end;
+  justify-self: start;
   display: grid;
-  justify-items: end;
+  justify-items: center;
   gap: 8px;
 }
 
@@ -384,9 +413,30 @@
     padding: 8px;
   }
 
-  .board__top,
-  .board__bottom {
+  .board__top {
     grid-template-columns: auto 1fr auto;
+  }
+
+  .board__bottom {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .table__stage {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .table__piles {
+    gap: 14px;
+  }
+
+  .table__indicators .direction {
+    max-width: 72px;
+    font-size: 10px;
+  }
+
+  .board__controls {
+    gap: 6px;
   }
 
   .opponents {
@@ -419,7 +469,14 @@
   }
 
   .board__uno {
-    width: 64px;
-    height: 64px;
+    width: 58px;
+    height: 58px;
+    padding: 6px;
+    font-size: 14px;
+  }
+
+  .board__pass {
+    padding: 8px 7px;
+    font-size: 11px;
   }
 }

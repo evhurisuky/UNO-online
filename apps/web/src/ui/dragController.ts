@@ -11,6 +11,8 @@ export class DragController {
   private cardId: string | null = null;
   private startX = 0;
   private startY = 0;
+  private pointerOffsetX = 0;
+  private pointerOffsetY = 0;
   private moved = false;
 
   constructor(private readonly options: DragControllerOptions) {}
@@ -45,6 +47,9 @@ export class DragController {
     this.cardId = cardId;
     this.startX = event.clientX;
     this.startY = event.clientY;
+    const bounds = source.getBoundingClientRect();
+    this.pointerOffsetX = event.clientX - bounds.left;
+    this.pointerOffsetY = event.clientY - bounds.top;
     this.moved = false;
     source.setPointerCapture(event.pointerId);
     source.addEventListener("pointermove", this.onMove);
@@ -61,12 +66,12 @@ export class DragController {
     if (this.dragElement === null) {
       this.dragElement = this.source.cloneNode(true) as HTMLElement;
       this.dragElement.classList.add("is-dragging");
-      this.dragElement.style.left = `${this.startX - 43}px`;
-      this.dragElement.style.top = `${this.startY - 61}px`;
+      this.dragElement.style.left = `${this.startX - this.pointerOffsetX}px`;
+      this.dragElement.style.top = `${this.startY - this.pointerOffsetY}px`;
       document.body.append(this.dragElement);
     }
-    this.dragElement.style.left = `${event.clientX - 43}px`;
-    this.dragElement.style.top = `${event.clientY - 61}px`;
+    this.dragElement.style.left = `${event.clientX - this.pointerOffsetX}px`;
+    this.dragElement.style.top = `${event.clientY - this.pointerOffsetY}px`;
     const target = document.elementFromPoint(event.clientX, event.clientY);
     document.querySelector(".drop-target")?.classList.toggle(
       "is-over",

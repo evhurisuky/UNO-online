@@ -1,8 +1,6 @@
 import {
   isCardPlayable,
   isWild,
-  type CardColor,
-  type GameAction,
   type PlayerView,
 } from "@uno/shared";
 import {
@@ -41,20 +39,27 @@ export const renderBoard = (
   let pendingWild: string | null = null;
   let currentView = runner.getCurrentView();
 
-  const dispatch = (action: HumanGameAction): void => {
-    if (submitting) return;
+  const dispatch = (action: HumanGameAction): boolean => {
+    if (submitting) return false;
     submitting = true;
     const result = runner.dispatchHumanAction(action);
     if (!result.ok) {
       submitting = false;
-      return;
+      render();
+      return false;
     }
     if (unoPrepared && action.type === "PLAY_CARD") {
       const unoResult = runner.dispatchHumanAction({ type: "CALL_UNO" });
-      if (!unoResult.ok) submitting = false;
+      if (!unoResult.ok) {
+        submitting = false;
+        render();
+        return false;
+      }
       unoPrepared = false;
     }
     submitting = false;
+    render();
+    return true;
   };
 
   const showColorSelector = (cardId: string): void => {
@@ -130,13 +135,17 @@ export const renderBoard = (
 
     const table = document.createElement("section");
     table.className = "board__table";
-    const center = document.createElement("div");
-    center.className = "table__center";
+    const stage = document.createElement("div");
+    stage.className = "table__stage";
     const discardZone = document.createElement("div");
     discardZone.className = "pile-zone drop-target";
     discardZone.dataset.dropZone = "discard";
     discardZone.innerHTML = `<span class="pile-zone__label">Pozo</span>`;
     discardZone.append(createCardElement(currentView.topDiscard));
+    const piles = document.createElement("div");
+    piles.className = "table__piles";
+    piles.append(discardZone);
+
     const direction = document.createElement("div");
     direction.className = "direction";
     direction.textContent =
@@ -152,9 +161,10 @@ export const renderBoard = (
     ) {
       activeColor.classList.add("is-visible");
     }
-    const info = document.createElement("div");
-    info.className = "pile-zone";
-    info.append(direction, activeColor);
+    const indicators = document.createElement("div");
+    indicators.className = "table__indicators";
+    indicators.append(direction, activeColor);
+
     const drawZone = document.createElement("div");
     drawZone.className = "pile-zone";
     drawZone.innerHTML = `<span class="pile-zone__label">Mazo · ${currentView.drawPileCount}</span>`;
@@ -168,8 +178,56 @@ export const renderBoard = (
       drawPile.classList.add("is-disabled");
     }
     drawZone.append(drawPile);
-    center.append(discardZone, info, drawZone);
-    table.append(center);
+    piles.append(drawZone);
+
+    const canAct =
+      !submitting &&
+      currentView.currentTurnPlayerId === currentView.selfId &&
+      (currentView.phase === "AWAITING_ACTION" ||
+        currentView.phase === "DRAWN_PLAYABLE_WINDOW");
+    const catchable = currentView.opponents.find(
+      (opponent) => opponent.cardCount === 1 && !opponent.calledUno,
+    );
+    const canPrepare =
+      currentView.selfHand.length === 2 &&
+      currentView.selfHand.some((card) =>
+        isCardPlayable(card, currentView.activeColor, currentView.topDiscard),
+      );
+    const controls = document.createElement("div");
+    controls.className = "board__controls";
+    const pass = document.createElement("button");
+    pass.type = "button";
+    pass.className = "board__pass";
+    pass.textContent = "PASAR";
+    pass.disabled =
+      !canAct || currentView.phase !== "DRAWN_PLAYABLE_WINDOW";
+    pass.addEventListener("click", () =>
+      dispatch({ type: "PASS_TURN" }),
+    );
+    const uno = document.createElement("button");
+    uno.type = "button";
+    uno.className = "board__uno";
+    uno.textContent = "¡UNO!";
+    uno.disabled = !(
+      catchable !== undefined ||
+      (canPrepare && currentView.currentTurnPlayerId === currentView.selfId)
+    );
+    if (unoPrepared || catchable !== undefined) uno.classList.add("is-ready");
+    uno.addEventListener("click", () => {
+      if (catchable !== undefined) {
+        dispatch({
+          type: "CATCH_UNO",
+          targetPlayerId: catchable.id,
+        });
+      } else {
+        unoPrepared = true;
+        render();
+      }
+    });
+    controls.append(pass, uno);
+
+    stage.append(indicators, piles, controls);
+    table.append(stage);
 
     const turn = document.createElement("div");
     turn.className = "table__turn";
@@ -194,15 +252,19 @@ export const renderBoard = (
         choice.setAttribute("aria-label", color);
         choice.addEventListener("click", () => {
           if (pendingWild !== null) {
-            dispatch({
+            const cardId = pendingWild;
+            pendingWild = null;
+            if (!dispatch({
               type: "PLAY_CARD",
-              cardId: pendingWild,
+              cardId,
               chosenColor: color,
-            });
+            })) {
+              pendingWild = cardId;
+              render();
+            }
           } else {
             dispatch({ type: "CHOOSE_COLOR", color });
           }
-          pendingWild = null;
         });
         selector.append(choice);
       }
@@ -217,11 +279,6 @@ export const renderBoard = (
     const hand = document.createElement("section");
     hand.className = "hand";
     hand.dataset.dropZone = "hand";
-    const canAct =
-      !submitting &&
-      currentView.currentTurnPlayerId === currentView.selfId &&
-      (currentView.phase === "AWAITING_ACTION" ||
-        currentView.phase === "DRAWN_PLAYABLE_WINDOW");
     for (const card of currentView.selfHand) {
       const playable =
         canAct &&
@@ -230,47 +287,7 @@ export const renderBoard = (
       dragController.attachCard(element, card.id);
       hand.append(element);
     }
-    const controls = document.createElement("div");
-    controls.className = "board__controls";
-    const pass = document.createElement("button");
-    pass.type = "button";
-    pass.className = "board__pass";
-    pass.textContent = "PASAR";
-    pass.disabled =
-      !canAct || currentView.phase !== "DRAWN_PLAYABLE_WINDOW";
-    pass.addEventListener("click", () =>
-      dispatch({ type: "PASS_TURN" }),
-    );
-    const uno = document.createElement("button");
-    uno.type = "button";
-    uno.className = "board__uno";
-    uno.textContent = "¡UNO!";
-    const catchable = currentView.opponents.find(
-      (opponent) => opponent.cardCount === 1 && !opponent.calledUno,
-    );
-    const canPrepare =
-      currentView.selfHand.length === 2 &&
-      currentView.selfHand.some((card) =>
-        isCardPlayable(card, currentView.activeColor, currentView.topDiscard),
-      );
-    uno.disabled = !(
-      catchable !== undefined ||
-      (canPrepare && currentView.currentTurnPlayerId === currentView.selfId)
-    );
-    if (unoPrepared || catchable !== undefined) uno.classList.add("is-ready");
-    uno.addEventListener("click", () => {
-      if (catchable !== undefined) {
-        dispatch({
-          type: "CATCH_UNO",
-          targetPlayerId: catchable.id,
-        });
-      } else {
-        unoPrepared = true;
-        render();
-      }
-    });
-    controls.append(pass, uno);
-    bottom.append(self, hand, controls);
+    bottom.append(self, hand);
     root.append(top, table, bottom);
     dragController.attachDrawPile(drawPile);
 
