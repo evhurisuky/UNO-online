@@ -3,10 +3,7 @@ import {
   isWild,
   type PlayerView,
 } from "@uno/shared";
-import {
-  LocalGameRunner,
-  type HumanGameAction,
-} from "../client/localRunner.js";
+import { type HumanGameAction } from "../client/localRunner.js";
 import { createCardElement } from "./cardDom.js";
 import { DragController } from "./dragController.js";
 
@@ -16,6 +13,15 @@ export interface BoardCallbacks {
 
 export interface BoardHandle {
   destroy: () => void;
+}
+
+export interface BoardRunner {
+  getCurrentView(): PlayerView;
+  dispatchHumanAction(action: HumanGameAction): { ok: boolean };
+  subscribe(
+    listener: (view: PlayerView, lastAction?: import("@uno/shared").GameAction) => void,
+  ): () => void;
+  destroy(): void;
 }
 
 export const getWinnerName = (view: PlayerView): string => {
@@ -29,7 +35,7 @@ export const getWinnerName = (view: PlayerView): string => {
 
 export const renderBoard = (
   root: HTMLElement,
-  runner: LocalGameRunner,
+  runner: BoardRunner,
   callbacks: BoardCallbacks,
 ): BoardHandle => {
   root.innerHTML = "";

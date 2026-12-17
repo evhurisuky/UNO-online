@@ -6,10 +6,12 @@
     "apps/*"
   ],
   "scripts": {
-    "typecheck": "npm run typecheck --workspace @uno/shared && npm run typecheck --workspace @uno/web",
-    "test": "npm run test --workspace @uno/shared && npm run test --workspace @uno/web",
+    "typecheck": "npm run typecheck --workspace @uno/shared && npm run typecheck --workspace @uno/web && npm run typecheck --workspace @uno/worker",
+    "test": "npm run test --workspace @uno/shared && npm run test --workspace @uno/web && npm run test --workspace @uno/worker",
     "build:web": "npm run build --workspace @uno/web",
-    "dev:web": "npm run dev --workspace @uno/web"
+    "build:worker": "npm run build --workspace @uno/worker",
+    "dev:web": "npm run dev --workspace @uno/web",
+    "dev": "npm run dev --workspace @uno/worker"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",

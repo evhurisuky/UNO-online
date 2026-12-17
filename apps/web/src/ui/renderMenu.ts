@@ -1,8 +1,16 @@
 import type { Card } from "@uno/shared";
+import type { OnlineGameClient } from "../client/wsClient.js";
 import { createCardElement } from "./cardDom.js";
+
+export interface OnlineStartParams {
+  mode: "create" | "join";
+  playerName: string;
+  roomCode?: string;
+}
 
 export interface MenuCallbacks {
   onStartLocal: (botCount: 1 | 2 | 3, humanName: string) => void;
+  onStartOnline: (params: OnlineStartParams) => Promise<OnlineGameClient>;
 }
 
 const decorativeCards: Card[] = [
@@ -88,13 +96,101 @@ export const renderMenu = (
     dialog.className = "menu__dialog";
     dialog.innerHTML = `
       <h2>Multijugador</h2>
-      <p>El cliente online se activará en la Etapa 4.</p>
-      <button type="button" class="menu__back" data-back>Volver</button>
+      <label class="menu__field">Nombre
+        <input id="online-name" maxlength="16" value="Tú" />
+      </label>
+      <label class="menu__field">Código de sala
+        <input id="online-code" maxlength="6" autocomplete="off" />
+      </label>
+      <p class="menu__status" data-status></p>
+      <div class="menu__dialog-actions">
+        <button type="button" class="menu__back" data-back>Volver</button>
+        <button type="button" class="menu__button" data-create>Crear sala</button>
+        <button type="button" class="menu__button" data-join>Unirse</button>
+      </div>
     `;
     dialog.querySelector("[data-back]")?.addEventListener("click", () =>
       renderMenu(root, callbacks),
     );
+
+    const status = dialog.querySelector<HTMLElement>("[data-status]");
+    const nameInput = dialog.querySelector<HTMLInputElement>("#online-name");
+    const codeInput = dialog.querySelector<HTMLInputElement>("#online-code");
+    const start = (mode: "create" | "join"): void => {
+      const playerName = nameInput?.value.trim() || "Tú";
+      const roomCode = codeInput?.value.trim().toUpperCase();
+      if (mode === "join" && roomCode?.length !== 6) {
+        if (status !== null) status.textContent = "Ingresa un código de 6 caracteres.";
+        return;
+      }
+      if (status !== null) status.textContent = "Conectando...";
+      void callbacks
+        .onStartOnline({
+          mode,
+          playerName,
+          ...(roomCode === undefined ? {} : { roomCode }),
+        })
+        .then((client) => showLobby(client))
+        .catch((error: unknown) => {
+          if (status !== null) {
+            status.textContent =
+              error instanceof Error ? error.message : "No se pudo conectar.";
+          }
+        });
+    };
+    dialog.querySelector("[data-create]")?.addEventListener("click", () =>
+      start("create"),
+    );
+    dialog.querySelector("[data-join]")?.addEventListener("click", () =>
+      start("join"),
+    );
     panel.append(dialog);
+  };
+
+  const showLobby = (client: OnlineGameClient): void => {
+    const renderLobby = (lobby: import("@uno/shared").LobbyState): void => {
+      panel.innerHTML = "";
+      const section = document.createElement("section");
+      section.className = "menu__dialog";
+      section.innerHTML = `
+        <h2>Sala ${lobby.roomCode}</h2>
+        <p>Comparte el código con otros jugadores.</p>
+        <div class="menu__players" data-player-list></div>
+        <p class="menu__status" data-lobby-status></p>
+        <div class="menu__dialog-actions">
+          <button type="button" class="menu__back" data-back>Volver</button>
+          <button type="button" class="menu__button" data-start>Iniciar partida</button>
+        </div>
+      `;
+      const list = section.querySelector<HTMLElement>("[data-player-list]");
+      for (const player of lobby.players) {
+        const item = document.createElement("div");
+        item.className = "menu__player";
+        item.textContent = `${player.name}${player.isHost ? " · Anfitrión" : ""}`;
+        list?.append(item);
+      }
+      const status = section.querySelector<HTMLElement>("[data-lobby-status]");
+      const start = section.querySelector<HTMLButtonElement>("[data-start]");
+      const isHost = lobby.hostPlayerId === client.selfId;
+      if (start !== null) {
+        start.disabled = !isHost || lobby.players.length < 2;
+        start.addEventListener("click", () => client.startGame());
+      }
+      if (status !== null) {
+        status.textContent =
+          lobby.players.length < 2
+            ? "Se requieren al menos 2 jugadores."
+            : isHost
+              ? "Listo para iniciar."
+              : "Esperando al anfitrión...";
+      }
+      section.querySelector("[data-back]")?.addEventListener("click", () => {
+        client.disconnect();
+        renderMenu(root, callbacks);
+      });
+      panel.append(section);
+    };
+    client.onLobbyUpdate(renderLobby);
   };
 
   const showHelp = (): void => {

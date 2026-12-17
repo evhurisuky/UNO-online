@@ -119,6 +119,24 @@
   line-height: 1.55;
 }
 
+.menu__status {
+  min-height: 20px;
+  color: var(--yellow);
+}
+
+.menu__players {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0;
+}
+
+.menu__player {
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, .12);
+  border-radius: 10px;
+  background: #0b1220;
+}
+
 @media (max-width: 520px) {
   .menu {
     padding: 16px;
